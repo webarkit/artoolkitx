@@ -178,6 +178,51 @@ int arVideoCapStop( void )
     return ar2VideoCapStop( vid );
 }
 
+int arVideoPushInit(int width, int height, const char *pixelFormat, int cameraIndex, int cameraPosition)
+{
+    int ret;
+    if (vid) {
+        ARLOGe("arVideoPushInit: Error, video device already open.\n");
+        return -1;
+    }
+    
+    vid = malloc(sizeof(AR2VideoParamT));
+    if (!vid) return -1;
+    
+    ret = ar2VideoPushInit(vid, width, height, pixelFormat, cameraIndex, cameraPosition);
+    if (ret < 0) {
+        free(vid);
+        vid = NULL;
+    }
+    return ret;
+}
+
+int arVideoPush(ARUint8 *buf0p, int buf0Size, int buf0PixelStride, int buf0RowStride,
+                ARUint8 *buf1p, int buf1Size, int buf1PixelStride, int buf1RowStride,
+                ARUint8 *buf2p, int buf2Size, int buf2PixelStride, int buf2RowStride,
+                ARUint8 *buf3p, int buf3Size, int buf3PixelStride, int buf3RowStride,
+                void (*releaseCallback)(void *), void *releaseCallbackUserdata)
+{
+    if (!vid) return -1;
+    return ar2VideoPush(vid,
+                        buf0p, buf0Size, buf0PixelStride, buf0RowStride,
+                        buf1p, buf1Size, buf1PixelStride, buf1RowStride,
+                        buf2p, buf2Size, buf2PixelStride, buf2RowStride,
+                        buf3p, buf3Size, buf3PixelStride, buf3RowStride,
+                        releaseCallback, releaseCallbackUserdata);
+}
+
+int arVideoPushFinal(void)
+{
+    int ret;
+    if (!vid) return -1;
+    
+    ret = ar2VideoPushFinal(vid);
+    free(vid);
+    vid = NULL;
+    return ret;
+}
+
 int   arVideoGetParami( int paramName, int *value )
 {
     if (paramName == AR_VIDEO_GET_VERSION) return (ar2VideoGetParami(NULL, AR_VIDEO_GET_VERSION, NULL));

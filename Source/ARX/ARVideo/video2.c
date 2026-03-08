@@ -377,6 +377,13 @@ AR2VideoParamT *ar2VideoOpenAsync(const char *config_in, void (*callback)(void *
         ARLOGe("ar2VideoOpenAsync: Error: module \"Android\" not supported on this build/architecture/system.\n");
 #endif
     }
+    if (vid->module == AR_VIDEO_MODULE_EMSCRIPTEN) {
+#ifdef ARVIDEO_INPUT_EMSCRIPTEN
+        if ((vid->moduleParam = (void *)ar2VideoOpenAsyncEmscripten(config, callback, userdata)) != NULL) return vid;
+#else
+        ARLOGe("ar2VideoOpenAsync: Error: module \"Emscripten\" not supported on this build/architecture/system.\n");
+#endif
+    }
 
     free(vid);
     return NULL;
@@ -1438,6 +1445,11 @@ int ar2VideoPushInit(AR2VideoParamT *vid, int width, int height, const char *pix
         return ar2VideoPushInitExternal((AR2VideoParamExternalT *)vid->moduleParam, width, height, pixelFormat, cameraIndex, cameraPosition);
     }
 #endif
+#ifdef ARVIDEO_INPUT_EMSCRIPTEN
+    if (vid->module == AR_VIDEO_MODULE_EMSCRIPTEN) {
+        return ar2VideoPushInitEmscripten((AR2VideoParamEmscriptenT *)vid->moduleParam, width, height, pixelFormat, cameraIndex, cameraPosition);
+    }
+#endif
     return (-1);
 }
 
@@ -1454,6 +1466,11 @@ int ar2VideoPush(AR2VideoParamT *vid,
         return ar2VideoPushExternal((AR2VideoParamExternalT *)vid->moduleParam, buf0p, buf0Size, buf0PixelStride, buf0RowStride, buf1p, buf1Size, buf1PixelStride, buf1RowStride, buf2p, buf2Size, buf2PixelStride, buf2RowStride, buf3p, buf3Size, buf3PixelStride, buf3RowStride, releaseCallback, releaseCallbackUserdata);
     }
 #endif
+#ifdef ARVIDEO_INPUT_EMSCRIPTEN
+    if (vid->module == AR_VIDEO_MODULE_EMSCRIPTEN) {
+        return ar2VideoPushEmscripten((AR2VideoParamEmscriptenT *)vid->moduleParam, buf0p, buf0Size, buf0PixelStride, buf0RowStride, buf1p, buf1Size, buf1PixelStride, buf1RowStride, buf2p, buf2Size, buf2PixelStride, buf2RowStride, buf3p, buf3Size, buf3PixelStride, buf3RowStride, releaseCallback, releaseCallbackUserdata);
+    }
+#endif
     return (-1);
 }
 
@@ -1463,6 +1480,11 @@ int ar2VideoPushFinal(AR2VideoParamT *vid)
 #ifdef ARVIDEO_INPUT_EXTERNAL
     if (vid->module == AR_VIDEO_MODULE_EXTERNAL) {
         return ar2VideoPushFinalExternal((AR2VideoParamExternalT *)vid->moduleParam);
+    }
+#endif
+#ifdef ARVIDEO_INPUT_EMSCRIPTEN
+    if (vid->module == AR_VIDEO_MODULE_EMSCRIPTEN) {
+        return ar2VideoPushFinalEmscripten((AR2VideoParamEmscriptenT *)vid->moduleParam);
     }
 #endif
     return (-1);

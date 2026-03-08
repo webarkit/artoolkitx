@@ -48,6 +48,15 @@ typedef struct _AR2VideoParamEmscriptenT AR2VideoParamEmscriptenT;
 
 int                       ar2VideoDispOptionEmscripten     (void);
 AR2VideoParamEmscriptenT *ar2VideoOpenEmscripten           (const char *config);
+AR2VideoParamEmscriptenT *ar2VideoOpenAsyncEmscripten      (const char *config, void (*callback)(void *), void *userdata);
+int                       ar2VideoPushInitEmscripten       (AR2VideoParamEmscriptenT *vid, int width, int height, const char *pixelFormat, int cameraIndex, int cameraPosition);
+int                       ar2VideoPushEmscripten           (AR2VideoParamEmscriptenT *vid,
+                                                            ARUint8 *buf0p, int buf0Size, int buf0PixelStride, int buf0RowStride,
+                                                            ARUint8 *buf1p, int buf1Size, int buf1PixelStride, int buf1RowStride,
+                                                            ARUint8 *buf2p, int buf2Size, int buf2PixelStride, int buf2RowStride,
+                                                            ARUint8 *buf3p, int buf3Size, int buf3PixelStride, int buf3RowStride,
+                                                            void (*releaseCallback)(void *), void *releaseCallbackUserdata);
+int                       ar2VideoPushFinalEmscripten      (AR2VideoParamEmscriptenT *vid);
 int                       ar2VideoCloseEmscripten          (AR2VideoParamEmscriptenT *vid);
 int                       ar2VideoGetIdEmscripten          (AR2VideoParamEmscriptenT *vid, ARUint32 *id0, ARUint32 *id1);
 int                       ar2VideoGetSizeEmscripten        (AR2VideoParamEmscriptenT *vid, int *x,int *y);

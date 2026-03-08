@@ -45,6 +45,8 @@ struct _AR2VideoParamEmscriptenT {
     AR_PIXEL_FORMAT    format;
     int                bufWidth;
     int                bufHeight;
+    void             (*callback)(void *);
+    void              *userdata;
 };
 
 int ar2VideoDispOptionEmscripten(void)
@@ -132,6 +134,61 @@ AR2VideoParamEmscriptenT *ar2VideoOpenEmscripten(const char *config)
 bail:
     free(vid);
     return (NULL);
+}
+
+AR2VideoParamEmscriptenT *ar2VideoOpenAsyncEmscripten(const char *config, void (*callback)(void *), void *userdata)
+{
+    AR2VideoParamEmscriptenT *vid;
+
+    if (!callback) return (NULL);
+
+    vid = ar2VideoOpenEmscripten(config);
+    if (!vid) return (NULL);
+
+    vid->callback = callback;
+    vid->userdata = userdata;
+
+    return vid;
+}
+
+int ar2VideoPushInitEmscripten(AR2VideoParamEmscriptenT *vid, int width, int height, const char *pixelFormat, int cameraIndex, int cameraPosition)
+{
+    if (!vid) return -1;
+    
+    vid->width     = width;
+    vid->height    = height;
+    
+    if (strcmp(pixelFormat, "RGB") == 0) vid->format = AR_PIXEL_FORMAT_RGB;
+    else if (strcmp(pixelFormat, "RGBA") == 0) vid->format = AR_PIXEL_FORMAT_RGBA;
+    else if (strcmp(pixelFormat, "MONO") == 0) vid->format = AR_PIXEL_FORMAT_MONO;
+    else vid->format = AR_PIXEL_FORMAT_INVALID;
+
+    if (vid->callback) {
+        vid->callback(vid->userdata);
+        vid->callback = NULL;
+    }
+    return 0;
+}
+
+int ar2VideoPushEmscripten(AR2VideoParamEmscriptenT *vid,
+                              ARUint8 *buf0p, int buf0Size, int buf0PixelStride, int buf0RowStride,
+                              ARUint8 *buf1p, int buf1Size, int buf1PixelStride, int buf1RowStride,
+                              ARUint8 *buf2p, int buf2Size, int buf2PixelStride, int buf2RowStride,
+                              ARUint8 *buf3p, int buf3Size, int buf3PixelStride, int buf3RowStride,
+                              void (*releaseCallback)(void *), void *releaseCallbackUserdata)
+{
+    if (!vid) return -1;
+
+    vid->buffer.buff = buf0p;
+    vid->buffer.fillFlag = 1;
+    
+    return 0;
+}
+
+int ar2VideoPushFinalEmscripten(AR2VideoParamEmscriptenT *vid)
+{
+    if (!vid) return -1;
+    return 0;
 }
 
 int ar2VideoCloseEmscripten(AR2VideoParamEmscriptenT *vid)
