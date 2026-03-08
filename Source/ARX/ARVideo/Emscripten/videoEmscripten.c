@@ -35,6 +35,8 @@
  */
 
 #include "videoEmscripten.h"
+#include <string.h>
+#include <stdlib.h>
 
 #ifdef ARVIDEO_INPUT_EMSCRIPTEN
 
@@ -76,7 +78,6 @@ AR2VideoParamEmscriptenT *ar2VideoOpenEmscripten(const char *config)
     const char               *a;
     #define LINE_SIZE ((unsigned int)1024)
     char                      line[LINE_SIZE];
-    int w, h;
     int err_i = 0;
 
     arMalloc(vid, AR2VideoParamEmscriptenT, 1);
@@ -87,6 +88,10 @@ AR2VideoParamEmscriptenT *ar2VideoOpenEmscripten(const char *config)
     vid->width  = 0;
     vid->height = 0;
     vid->format = AR_PIXEL_FORMAT_INVALID;
+    vid->bufWidth = 0;
+    vid->bufHeight = 0;
+    vid->callback = NULL;
+    vid->userdata = NULL;
 
     a = config;
     if (a != NULL) {
@@ -128,6 +133,10 @@ AR2VideoParamEmscriptenT *ar2VideoOpenEmscripten(const char *config)
         }
     }
 
+    if (vid->width > 0 && vid->height > 0 && vid->format != AR_PIXEL_FORMAT_INVALID) {
+        ar2VideoSetBufferSizeEmscripten(vid, vid->width, vid->height);
+    }
+
     ARLOGi("Emscripten video size %dx%d@%dBpp.\n", vid->width, vid->height, arVideoUtilGetPixelSize(vid->format));
 
     return vid;
@@ -163,6 +172,10 @@ int ar2VideoPushInitEmscripten(AR2VideoParamEmscriptenT *vid, int width, int hei
     else if (strcmp(pixelFormat, "MONO") == 0) vid->format = AR_PIXEL_FORMAT_MONO;
     else vid->format = AR_PIXEL_FORMAT_INVALID;
 
+    if (vid->width > 0 && vid->height > 0 && vid->format != AR_PIXEL_FORMAT_INVALID) {
+        ar2VideoSetBufferSizeEmscripten(vid, vid->width, vid->height);
+    }
+
     if (vid->callback) {
         vid->callback(vid->userdata);
         vid->callback = NULL;
@@ -179,8 +192,16 @@ int ar2VideoPushEmscripten(AR2VideoParamEmscriptenT *vid,
 {
     if (!vid) return -1;
 
-    vid->buffer.buff = buf0p;
-    vid->buffer.fillFlag = 1;
+    if (vid->buffer.buff && buf0p && buf0Size > 0) {
+        size_t copySize = (vid->bufWidth * vid->bufHeight * arVideoUtilGetPixelSize(vid->format));
+        if (buf0Size < copySize) copySize = buf0Size;
+        memcpy(vid->buffer.buff, buf0p, copySize);
+        vid->buffer.fillFlag = 1;
+    }
+    
+    if (releaseCallback) {
+        releaseCallback(releaseCallbackUserdata);
+    }
     
     return 0;
 }
@@ -239,9 +260,27 @@ AR_PIXEL_FORMAT ar2VideoGetPixelFormatEmscripten(AR2VideoParamEmscriptenT *vid)
 
 int ar2VideoSetBufferSizeEmscripten(AR2VideoParamEmscriptenT *vid, const int width, const int height)
 {
-    if (!vid) return (-1);
+    if (!vid) return -1;
+    if (vid->bufWidth == width && vid->bufHeight == height) return 0;
+
+    if (vid->buffer.buff) {
+        free(vid->buffer.buff);
+        vid->buffer.buff = NULL;
+    }
+
     vid->bufWidth = width;
     vid->bufHeight = height;
+
+    if (vid->bufWidth > 0 && vid->bufHeight > 0 && vid->format != AR_PIXEL_FORMAT_INVALID) {
+        size_t size = vid->bufWidth * vid->bufHeight * arVideoUtilGetPixelSize(vid->format);
+        vid->buffer.buff = (ARUint8 *)malloc(size);
+        if (!vid->buffer.buff) {
+            ARLOGe("Error: out of memory allocating video buffer.\n");
+            vid->bufWidth = vid->bufHeight = 0;
+            return -1;
+        }
+    }
+
     return (0);
 }
 
